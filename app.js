@@ -26,6 +26,7 @@ const filters = document.querySelectorAll(".filter");
 
 let tasks = loadTasks();
 let currentFilter = "all";
+let fallbackTimer;
 
 setToday();
 dateInput.value = nextDate(1);
@@ -43,7 +44,7 @@ form.addEventListener("submit", (event) => {
     date: dateInput.value,
     completed: false,
   });
-  saveAndRender();
+  saveAndRender("add");
   form.reset();
   dateInput.value = nextDate(1);
   taskInput.focus();
@@ -53,7 +54,7 @@ filters.forEach((button) => {
   button.addEventListener("click", () => {
     currentFilter = button.dataset.filter;
     filters.forEach((item) => item.classList.toggle("is-active", item === button));
-    render();
+    updateView(render);
   });
 });
 
@@ -68,6 +69,8 @@ function render() {
   visibleTasks.forEach((task) => {
     const node = taskTemplate.content.firstElementChild.cloneNode(true);
     node.dataset.category = task.category;
+    node.dataset.taskId = task.id;
+    node.style.viewTransitionName = `task-${task.id}`;
     node.classList.toggle("is-completed", task.completed);
 
     const toggle = node.querySelector(".task-toggle");
@@ -75,7 +78,7 @@ function render() {
     toggle.setAttribute("aria-pressed", String(task.completed));
     toggle.addEventListener("click", () => {
       task.completed = !task.completed;
-      saveAndRender();
+      saveAndRender("toggle");
     });
 
     node.querySelector(".task-title").textContent = task.title;
@@ -91,7 +94,7 @@ function render() {
 
     node.querySelector(".delete-button").addEventListener("click", () => {
       tasks = tasks.filter((item) => item.id !== task.id);
-      saveAndRender();
+      saveAndRender("delete");
     });
     taskList.append(node);
   });
@@ -101,9 +104,47 @@ function render() {
   taskCounter.textContent = `${openCount} ${pluralize(openCount, "активная", "активные", "активных")}`;
 }
 
-function saveAndRender() {
+function saveAndRender(action) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-  render();
+  updateView(render, action);
+}
+
+function updateView(callback, action = "filter") {
+  document.documentElement.dataset.transition = action;
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    callback();
+    delete document.documentElement.dataset.transition;
+    return;
+  }
+
+  if (!document.startViewTransition) {
+    const previousHeight = taskList.getBoundingClientRect().height;
+    callback();
+    const nextHeight = taskList.getBoundingClientRect().height;
+
+    clearTimeout(fallbackTimer);
+    taskList.classList.remove("is-transitioning");
+    taskList.style.height = `${previousHeight}px`;
+    void taskList.offsetHeight;
+    taskList.classList.add("is-transitioning");
+
+    requestAnimationFrame(() => {
+      taskList.style.height = `${nextHeight}px`;
+    });
+
+    fallbackTimer = setTimeout(() => {
+      taskList.classList.remove("is-transitioning");
+      taskList.style.height = "";
+      delete document.documentElement.dataset.transition;
+    }, 420);
+    return;
+  }
+
+  const transition = document.startViewTransition(callback);
+  transition.finished.finally(() => {
+    delete document.documentElement.dataset.transition;
+  });
 }
 
 function loadTasks() {
