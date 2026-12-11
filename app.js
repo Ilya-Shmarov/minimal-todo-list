@@ -129,10 +129,23 @@ function render() {
     const toggle = node.querySelector(".task-toggle");
     toggle.setAttribute("aria-label", task.completed ? "Вернуть задачу в активные" : "Отметить задачу выполненной");
     toggle.setAttribute("aria-pressed", String(task.completed));
-    toggle.addEventListener("click", () => {
+    toggle.addEventListener("click", async () => {
+      toggle.disabled = true;
+      const completing = !task.completed;
+
+      if (completing && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const animation = node.animate(
+          [
+            { transform: "translateX(0)", opacity: 1 },
+            { transform: "translateX(18px)", opacity: 1, offset: 0.35 },
+            { transform: "translateX(85px)", opacity: 0 },
+          ],
+          { duration: 320, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" },
+        );
+        await animation.finished.catch(() => {});
+      }
+
       task.completed = !task.completed;
-      currentFilter = task.completed ? "completed" : "active";
-      setActiveFilter(currentFilter);
       saveAndRender("toggle");
     });
 
@@ -189,10 +202,6 @@ function setSelectedDate(value) {
 function closeCalendar() {
   calendarPanel.hidden = true;
   calendarTrigger.setAttribute("aria-expanded", "false");
-}
-
-function setActiveFilter(value) {
-  filters.forEach((item) => item.classList.toggle("is-active", item.dataset.filter === value));
 }
 
 function saveAndRender(action) {
