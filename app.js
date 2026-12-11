@@ -32,7 +32,7 @@ const taskCounter = document.querySelector("#taskCounter");
 const filters = document.querySelectorAll(".filter");
 
 let tasks = loadTasks();
-let currentFilter = "all";
+let currentFilter = "active";
 let fallbackTimer;
 
 setToday();
@@ -113,11 +113,7 @@ filters.forEach((button) => {
 
 function render() {
   taskList.replaceChildren();
-  const visibleTasks = tasks.filter((task) => {
-    if (currentFilter === "active") return !task.completed;
-    if (currentFilter === "completed") return task.completed;
-    return true;
-  });
+  const visibleTasks = tasks.filter((task) => currentFilter === "completed" ? task.completed : !task.completed);
 
   visibleTasks.forEach((task) => {
     const node = taskTemplate.content.firstElementChild.cloneNode(true);
