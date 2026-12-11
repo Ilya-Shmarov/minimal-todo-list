@@ -16,8 +16,15 @@ const initialTasks = [
 
 const form = document.querySelector("#taskForm");
 const taskInput = document.querySelector("#taskInput");
-const categorySelect = document.querySelector("#categorySelect");
+const categoryInput = document.querySelector("#categoryInput");
+const categoryTrigger = document.querySelector("#categoryTrigger");
+const categoryMenu = document.querySelector("#categoryMenu");
+const categoryValue = document.querySelector("#categoryValue");
+const categoryOptions = document.querySelectorAll(".category-option");
 const dateInput = document.querySelector("#dateInput");
+const datePresets = document.querySelectorAll(".date-preset");
+const calendarTrigger = document.querySelector("#calendarTrigger");
+const calendarPanel = document.querySelector("#calendarPanel");
 const taskList = document.querySelector("#taskList");
 const taskTemplate = document.querySelector("#taskTemplate");
 const emptyState = document.querySelector("#emptyState");
@@ -29,7 +36,7 @@ let currentFilter = "all";
 let fallbackTimer;
 
 setToday();
-dateInput.value = nextDate(1);
+setSelectedDate(nextDate(1));
 render();
 
 form.addEventListener("submit", (event) => {
@@ -40,14 +47,60 @@ form.addEventListener("submit", (event) => {
   tasks.unshift({
     id: crypto.randomUUID(),
     title,
-    category: categorySelect.value,
+    category: categoryInput.value,
     date: dateInput.value,
     completed: false,
   });
   saveAndRender("add");
   form.reset();
-  dateInput.value = nextDate(1);
+  setCategory("finance");
+  setSelectedDate(nextDate(1));
+  closeCategoryMenu();
+  closeCalendar();
   taskInput.focus();
+});
+
+categoryTrigger.addEventListener("click", () => {
+  const isOpen = !categoryMenu.hidden;
+  closeCalendar();
+  categoryMenu.hidden = isOpen;
+  categoryTrigger.setAttribute("aria-expanded", String(!isOpen));
+});
+
+categoryOptions.forEach((option) => {
+  option.addEventListener("click", () => {
+    setCategory(option.dataset.category);
+    closeCategoryMenu();
+  });
+});
+
+datePresets.forEach((button) => {
+  button.addEventListener("click", () => {
+    setSelectedDate(nextDate(Number(button.dataset.days)));
+    closeCalendar();
+  });
+});
+
+calendarTrigger.addEventListener("click", () => {
+  const isOpen = !calendarPanel.hidden;
+  closeCategoryMenu();
+  calendarPanel.hidden = isOpen;
+  calendarTrigger.setAttribute("aria-expanded", String(!isOpen));
+  if (!isOpen) dateInput.focus();
+});
+
+dateInput.addEventListener("change", () => setSelectedDate(dateInput.value));
+
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".category-field")) closeCategoryMenu();
+  if (!event.target.closest(".date-field")) closeCalendar();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeCategoryMenu();
+    closeCalendar();
+  }
 });
 
 filters.forEach((button) => {
@@ -78,6 +131,8 @@ function render() {
     toggle.setAttribute("aria-pressed", String(task.completed));
     toggle.addEventListener("click", () => {
       task.completed = !task.completed;
+      currentFilter = task.completed ? "completed" : "active";
+      setActiveFilter(currentFilter);
       saveAndRender("toggle");
     });
 
@@ -88,6 +143,10 @@ function render() {
     if (task.date) {
       time.dateTime = task.date;
       time.textContent = formatDate(task.date);
+      if (!task.completed && task.date < nextDate(0)) {
+        time.classList.add("is-overdue");
+        time.textContent = `Просрочено · ${formatDate(task.date)}`;
+      }
     } else {
       time.remove();
     }
@@ -102,6 +161,38 @@ function render() {
   emptyState.hidden = visibleTasks.length !== 0;
   const openCount = tasks.filter((task) => !task.completed).length;
   taskCounter.textContent = `${openCount} ${pluralize(openCount, "активная", "активные", "активных")}`;
+}
+
+function setCategory(value) {
+  categoryInput.value = value;
+  categoryValue.textContent = categories[value];
+  categoryTrigger.querySelector(".category-dot").dataset.category = value;
+  categoryOptions.forEach((option) => {
+    const selected = option.dataset.category === value;
+    option.classList.toggle("is-selected", selected);
+    option.setAttribute("aria-selected", String(selected));
+  });
+}
+
+function closeCategoryMenu() {
+  categoryMenu.hidden = true;
+  categoryTrigger.setAttribute("aria-expanded", "false");
+}
+
+function setSelectedDate(value) {
+  dateInput.value = value;
+  datePresets.forEach((button) => {
+    button.classList.toggle("is-selected", value === nextDate(Number(button.dataset.days)));
+  });
+}
+
+function closeCalendar() {
+  calendarPanel.hidden = true;
+  calendarTrigger.setAttribute("aria-expanded", "false");
+}
+
+function setActiveFilter(value) {
+  filters.forEach((item) => item.classList.toggle("is-active", item.dataset.filter === value));
 }
 
 function saveAndRender(action) {
@@ -165,7 +256,10 @@ function setToday() {
 function nextDate(days) {
   const date = new Date();
   date.setDate(date.getDate() + days);
-  return date.toISOString().slice(0, 10);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function formatDate(value) {

@@ -53,6 +53,40 @@ h2 { margin-bottom: 0; font-size: 1.65rem; letter-spacing: -.035em; }
 .form-options select, .form-options input { width: 100%; margin-top: 6px; padding: 11px 13px; color: var(--ink); background-color: #fafafd; border: 1px solid var(--line); border-radius: 12px; outline: none; }
 .form-options select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #8e93a0 50%), linear-gradient(135deg, #8e93a0 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 
+[hidden] { display: none !important; }
+.field-group { position: relative; min-width: 0; }
+.category-field { flex: 0 1 210px; }
+.date-field { flex: 1 1 390px; }
+.field-label { display: block; margin-bottom: 6px; color: var(--muted); font-size: .875rem; font-weight: 600; }
+.category-trigger, .calendar-trigger, .date-preset, .category-option { font-size: .875rem; }
+.category-trigger { width: 100%; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; color: var(--ink); background: #fafafd; border: 1px solid var(--line); border-radius: 12px; transition: border-color .2s, box-shadow .2s, background .2s; }
+.category-trigger:hover, .category-trigger[aria-expanded="true"] { background: white; border-color: #bbb7ed; box-shadow: 0 0 0 4px rgba(108,99,255,.08); }
+.category-trigger__value, .category-option { display: flex; align-items: center; }
+.category-trigger__value { gap: 9px; font-weight: 600; }
+.category-dot { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; background: #f28a45; box-shadow: 0 0 0 4px rgba(242,138,69,.11); }
+.category-dot[data-category="personal"] { background: #52a678; box-shadow: 0 0 0 4px rgba(82,166,120,.11); }
+.category-dot[data-category="career"] { background: #4b85d6; box-shadow: 0 0 0 4px rgba(75,133,214,.11); }
+.category-dot[data-category="home"] { background: #8a67c7; box-shadow: 0 0 0 4px rgba(138,103,199,.11); }
+.chevron { width: 7px; height: 7px; border-right: 1.5px solid #9297a3; border-bottom: 1.5px solid #9297a3; transform: rotate(45deg) translateY(-2px); transition: transform .2s; }
+.category-trigger[aria-expanded="true"] .chevron { transform: rotate(225deg) translate(-2px, -1px); }
+.category-menu { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; right: 0; display: grid; gap: 3px; padding: 7px; background: rgba(255,255,255,.98); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 42px rgba(30,36,52,.16); animation: menu-open .2s cubic-bezier(.22,1,.36,1) both; }
+.category-option { width: 100%; min-height: 42px; gap: 10px; padding: 9px 10px; color: #565c69; text-align: left; background: transparent; border: 0; border-radius: 11px; transition: color .18s, background .18s; }
+.category-option:hover, .category-option.is-selected { color: var(--ink); background: #f5f5f9; }
+.option-check { margin-left: auto; color: #6c63d8; font-weight: 800; opacity: 0; }
+.category-option.is-selected .option-check { opacity: 1; }
+
+.date-presets { display: flex; flex-wrap: wrap; gap: 7px; }
+.date-preset, .calendar-trigger { min-height: 46px; padding: 9px 12px; color: #747a88; font-weight: 600; background: #fafafd; border: 1px solid var(--line); border-radius: 12px; transition: color .2s, background .2s, border-color .2s, transform .2s; }
+.date-preset:hover, .calendar-trigger:hover { color: var(--ink); background: white; border-color: #d3d5df; }
+.date-preset.is-selected { color: #5d57c7; background: #f0effc; border-color: #d8d5fa; }
+.date-preset:active, .calendar-trigger:active { transform: scale(.97); }
+.calendar-trigger { display: inline-flex; align-items: center; gap: 7px; }
+.calendar-icon { width: 14px; height: 14px; border: 1.5px solid currentColor; border-radius: 4px; background: linear-gradient(currentColor,currentColor) 0 3px/100% 1.5px no-repeat; }
+.calendar-panel { position: absolute; z-index: 18; top: calc(100% + 8px); right: 0; width: min(250px, 100%); padding: 14px; background: white; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 42px rgba(30,36,52,.16); animation: menu-open .2s cubic-bezier(.22,1,.36,1) both; }
+.calendar-panel label { display: block; margin-bottom: 8px; color: var(--ink); }
+.calendar-panel input { margin: 0; min-height: 46px; }
+@keyframes menu-open { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+
 .section-heading { margin-bottom: 20px; }
 .task-counter { padding: 7px 11px; color: #676d7b; background: #f3f4f8; border-radius: 99px; font-size: .875rem; font-weight: 700; white-space: nowrap; }
 .filters { display: flex; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
@@ -79,6 +113,7 @@ h2 { margin-bottom: 0; font-size: 1.65rem; letter-spacing: -.035em; }
 .task-meta { flex-wrap: wrap; gap: 8px; }
 .category-pill { padding: 4px 8px; color: var(--category); background: color-mix(in srgb, var(--category) 10%, white); border-radius: 99px; font-size: .8rem; font-weight: 700; }
 .task-date { color: #9095a2; font-size: .8rem; font-weight: 600; }
+.task-date.is-overdue { color: #d94d55; }
 .delete-button { width: 34px; height: 34px; display: grid; place-items: center; color: #a4a8b2; background: transparent; border: 0; border-radius: 10px; opacity: 0; transform: translateX(5px); transition: opacity .2s, transform .2s, color .2s, background .2s; }
 .task-card:hover .delete-button, .delete-button:focus-visible { opacity: 1; transform: translateX(0); }
 .delete-button:hover { color: #d65050; background: #fff1f1; }
@@ -124,7 +159,11 @@ html[data-transition="toggle"]::view-transition-new(root) {
   .add-button span:last-child { display: none; }
   .add-button { width: 52px; flex: 0 0 52px; justify-content: center; }
   .form-options { align-items: stretch; flex-direction: column; }
+  .category-field, .date-field { flex: 1 1 auto; }
   .form-options input, .form-options select { min-height: 46px; }
+  .category-menu, .calendar-panel { position: static; width: 100%; margin-top: 8px; box-shadow: 0 12px 30px rgba(30,36,52,.11); }
+  .date-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .date-preset, .calendar-trigger { justify-content: center; width: 100%; }
   .filters { overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; }
   .filters::-webkit-scrollbar { display: none; }
   .task-card { gap: 11px; padding: 16px 12px; }
