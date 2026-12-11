@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=6" />
   </head>
   <body>
     <main class="app-shell">
@@ -59,8 +59,8 @@
                 <button class="calendar-trigger" id="calendarTrigger" type="button" aria-expanded="false" aria-controls="calendarPanel"><span class="calendar-icon" aria-hidden="true"></span><span>Другая дата</span></button>
               </div>
               <div class="calendar-panel" id="calendarPanel" hidden>
-                <label for="dateInput">Выберите дату</label>
-                <input id="dateInput" name="date" type="date" />
+                <input id="dateInput" name="date" type="hidden" />
+                <div class="custom-calendar" id="dueCalendar" aria-label="Календарь срока"></div>
               </div>
             </div>
           </div>
@@ -79,6 +79,18 @@
         <div class="filters" role="group" aria-label="Фильтры задач">
           <button class="filter is-active" type="button" data-filter="active">Активные</button>
           <button class="filter" type="button" data-filter="completed">Выполнено</button>
+        </div>
+
+        <div class="completed-date-filter" id="completedDateFilter" hidden>
+          <span class="completed-date-filter__label">Когда выполнено</span>
+          <div class="completed-date-options" role="group" aria-label="Фильтр по дате выполнения">
+            <button class="completed-date-option is-selected" type="button" data-completed-days="0">Сегодня</button>
+            <button class="completed-date-option" type="button" data-completed-days="-1">Вчера</button>
+            <button class="completed-date-option completed-calendar-trigger" id="completedCalendarTrigger" type="button" aria-expanded="false"><span class="calendar-icon" aria-hidden="true"></span><span id="completedCalendarLabel">Другая дата</span></button>
+          </div>
+          <div class="completed-calendar-panel" id="completedCalendarPanel" hidden>
+            <div class="custom-calendar" id="completedCalendar" aria-label="Календарь выполненных задач"></div>
+          </div>
         </div>
 
         <ul class="task-list" id="taskList" aria-live="polite"></ul>
@@ -107,6 +119,6 @@
       </li>
     </template>
 
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
   </body>
 </html>

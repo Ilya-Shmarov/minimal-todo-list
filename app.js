@@ -25,6 +25,11 @@ const dateInput = document.querySelector("#dateInput");
 const datePresets = document.querySelectorAll(".date-preset");
 const calendarTrigger = document.querySelector("#calendarTrigger");
 const calendarPanel = document.querySelector("#calendarPanel");
+const completedDateFilter = document.querySelector("#completedDateFilter");
+const completedDateOptions = document.querySelectorAll(".completed-date-option[data-completed-days]");
+const completedCalendarTrigger = document.querySelector("#completedCalendarTrigger");
+const completedCalendarPanel = document.querySelector("#completedCalendarPanel");
+const completedCalendarLabel = document.querySelector("#completedCalendarLabel");
 const taskList = document.querySelector("#taskList");
 const taskTemplate = document.querySelector("#taskTemplate");
 const emptyState = document.querySelector("#emptyState");
@@ -33,7 +38,22 @@ const filters = document.querySelectorAll(".filter");
 
 let tasks = loadTasks();
 let currentFilter = "active";
+let completedSelectedDate = nextDate(0);
 let fallbackTimer;
+
+const dueCalendar = createCalendar(document.querySelector("#dueCalendar"), nextDate(1), (value) => {
+  setSelectedDate(value);
+  closeCalendar();
+});
+
+const completedCalendar = createCalendar(document.querySelector("#completedCalendar"), completedSelectedDate, (value) => {
+  completedSelectedDate = value;
+  completedDateOptions.forEach((button) => button.classList.remove("is-selected"));
+  completedCalendarTrigger.classList.add("is-selected");
+  completedCalendarLabel.textContent = formatDate(value);
+  closeCompletedCalendar();
+  updateView(render);
+});
 
 setToday();
 setSelectedDate(nextDate(1));
@@ -86,20 +106,38 @@ calendarTrigger.addEventListener("click", () => {
   closeCategoryMenu();
   calendarPanel.hidden = isOpen;
   calendarTrigger.setAttribute("aria-expanded", String(!isOpen));
-  if (!isOpen) dateInput.focus();
+  if (!isOpen) dueCalendar.setSelected(dateInput.value);
 });
 
-dateInput.addEventListener("change", () => setSelectedDate(dateInput.value));
+completedDateOptions.forEach((button) => {
+  button.addEventListener("click", () => {
+    completedSelectedDate = nextDate(Number(button.dataset.completedDays));
+    completedDateOptions.forEach((item) => item.classList.toggle("is-selected", item === button));
+    completedCalendarTrigger.classList.remove("is-selected");
+    completedCalendarLabel.textContent = "Другая дата";
+    closeCompletedCalendar();
+    updateView(render);
+  });
+});
+
+completedCalendarTrigger.addEventListener("click", () => {
+  const isOpen = !completedCalendarPanel.hidden;
+  completedCalendarPanel.hidden = isOpen;
+  completedCalendarTrigger.setAttribute("aria-expanded", String(!isOpen));
+  if (!isOpen) completedCalendar.setSelected(completedSelectedDate);
+});
 
 document.addEventListener("click", (event) => {
   if (!event.target.closest(".category-field")) closeCategoryMenu();
   if (!event.target.closest(".date-field")) closeCalendar();
+  if (!event.target.closest(".completed-date-filter")) closeCompletedCalendar();
 });
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     closeCategoryMenu();
     closeCalendar();
+    closeCompletedCalendar();
   }
 });
 
@@ -107,13 +145,20 @@ filters.forEach((button) => {
   button.addEventListener("click", () => {
     currentFilter = button.dataset.filter;
     filters.forEach((item) => item.classList.toggle("is-active", item === button));
+    completedDateFilter.hidden = currentFilter !== "completed";
+    if (currentFilter !== "completed") closeCompletedCalendar();
     updateView(render);
   });
 });
 
 function render() {
   taskList.replaceChildren();
-  const visibleTasks = tasks.filter((task) => currentFilter === "completed" ? task.completed : !task.completed);
+  const visibleTasks = tasks.filter((task) => {
+    if (currentFilter === "completed") {
+      return task.completed && (task.completedAt || nextDate(0)) === completedSelectedDate;
+    }
+    return !task.completed;
+  });
 
   visibleTasks.forEach((task) => {
     const node = taskTemplate.content.firstElementChild.cloneNode(true);
@@ -142,6 +187,8 @@ function render() {
       }
 
       task.completed = !task.completed;
+      if (task.completed) task.completedAt = nextDate(0);
+      else delete task.completedAt;
       saveAndRender("toggle");
     });
 
@@ -149,9 +196,10 @@ function render() {
     node.querySelector(".category-pill").textContent = categories[task.category] || "Другое";
 
     const time = node.querySelector(".task-date");
-    if (task.date) {
-      time.dateTime = task.date;
-      time.textContent = formatDate(task.date);
+    const displayedDate = task.completed ? (task.completedAt || nextDate(0)) : task.date;
+    if (displayedDate) {
+      time.dateTime = displayedDate;
+      time.textContent = task.completed ? `Выполнено ${formatDate(displayedDate)}` : formatDate(displayedDate);
       if (!task.completed && task.date < nextDate(0)) {
         time.classList.add("is-overdue");
         time.textContent = `Просрочено · ${formatDate(task.date)}`;
@@ -168,8 +216,12 @@ function render() {
   });
 
   emptyState.hidden = visibleTasks.length !== 0;
+  emptyState.querySelector("h3").textContent = currentFilter === "completed" ? "Ничего не выполнено" : "Активных задач нет";
+  emptyState.querySelector("p").textContent = currentFilter === "completed" ? "За выбранный день завершённых задач не найдено." : "Добавьте новую задачу — или немного отдохните.";
   const openCount = tasks.filter((task) => !task.completed).length;
-  taskCounter.textContent = `${openCount} ${pluralize(openCount, "активная", "активные", "активных")}`;
+  taskCounter.textContent = currentFilter === "completed"
+    ? `${visibleTasks.length} ${pluralize(visibleTasks.length, "выполнена", "выполнены", "выполнено")}`
+    : `${openCount} ${pluralize(openCount, "активная", "активные", "активных")}`;
 }
 
 function setCategory(value) {
@@ -190,6 +242,7 @@ function closeCategoryMenu() {
 
 function setSelectedDate(value) {
   dateInput.value = value;
+  dueCalendar?.setSelected(value);
   datePresets.forEach((button) => {
     button.classList.toggle("is-selected", value === nextDate(Number(button.dataset.days)));
   });
@@ -198,6 +251,11 @@ function setSelectedDate(value) {
 function closeCalendar() {
   calendarPanel.hidden = true;
   calendarTrigger.setAttribute("aria-expanded", "false");
+}
+
+function closeCompletedCalendar() {
+  completedCalendarPanel.hidden = true;
+  completedCalendarTrigger.setAttribute("aria-expanded", "false");
 }
 
 function saveAndRender(action) {
@@ -246,10 +304,98 @@ function updateView(callback, action = "filter") {
 function loadTasks() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    return Array.isArray(saved) ? saved : initialTasks;
+    if (!Array.isArray(saved)) return initialTasks;
+
+    let migrated = false;
+    const normalized = saved.map((task) => {
+      if (task.completed && !task.completedAt) {
+        migrated = true;
+        return { ...task, completedAt: nextDate(0) };
+      }
+      return task;
+    });
+    if (migrated) localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    return normalized;
   } catch {
     return initialTasks;
   }
+}
+
+function createCalendar(element, initialValue, onSelect) {
+  let selectedValue = initialValue;
+  let viewDate = parseISODate(initialValue);
+
+  element.addEventListener("click", (event) => {
+    const control = event.target.closest("button");
+    if (!control) return;
+
+    if (control.dataset.action === "previous") {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+      renderMonth();
+    } else if (control.dataset.action === "next") {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+      renderMonth();
+    } else if (control.dataset.date) {
+      selectedValue = control.dataset.date;
+      viewDate = parseISODate(selectedValue);
+      renderMonth();
+      onSelect(selectedValue);
+    }
+  });
+
+  function renderMonth() {
+    const year = viewDate.getFullYear();
+    const month = viewDate.getMonth();
+    const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const monthTitle = new Intl.DateTimeFormat("ru-RU", { month: "long", year: "numeric" }).format(new Date(year, month, 1));
+    const dayButtons = [];
+
+    for (let index = 0; index < firstWeekday; index += 1) {
+      dayButtons.push('<span class="calendar-day calendar-day--empty" aria-hidden="true"></span>');
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const value = toISODate(new Date(year, month, day));
+      const classes = ["calendar-day"];
+      if (value === nextDate(0)) classes.push("is-today");
+      if (value === selectedValue) classes.push("is-selected");
+      dayButtons.push(`<button class="${classes.join(" ")}" type="button" data-date="${value}" aria-label="${formatDate(value)}" aria-pressed="${value === selectedValue}">${day}</button>`);
+    }
+
+    element.innerHTML = `
+      <div class="calendar-header">
+        <button class="calendar-nav" type="button" data-action="previous" aria-label="Предыдущий месяц">‹</button>
+        <strong class="calendar-title">${monthTitle}</strong>
+        <button class="calendar-nav" type="button" data-action="next" aria-label="Следующий месяц">›</button>
+      </div>
+      <div class="calendar-weekdays" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+      <div class="calendar-grid">${dayButtons.join("")}</div>
+    `;
+  }
+
+  renderMonth();
+
+  return {
+    setSelected(value) {
+      if (!value) return;
+      selectedValue = value;
+      viewDate = parseISODate(value);
+      renderMonth();
+    },
+  };
+}
+
+function parseISODate(value) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function toISODate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function setToday() {
@@ -261,10 +407,7 @@ function setToday() {
 function nextDate(days) {
   const date = new Date();
   date.setDate(date.getDate() + days);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return toISODate(date);
 }
 
 function formatDate(value) {
