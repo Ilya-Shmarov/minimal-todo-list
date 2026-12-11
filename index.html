@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Минималистичный список задач с цветными категориями" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <title>Мои задачи</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">План на день</p>
+          <h1>Мои задачи</h1>
+        </div>
+        <div class="date-card" aria-label="Сегодняшняя дата">
+          <span class="date-card__day" id="todayDay"></span>
+          <span class="date-card__month" id="todayMonth"></span>
+        </div>
+      </header>
+
+      <section class="composer" aria-labelledby="composerTitle">
+        <h2 id="composerTitle" class="sr-only">Добавить задачу</h2>
+        <form id="taskForm">
+          <div class="input-row">
+            <label class="sr-only" for="taskInput">Название задачи</label>
+            <input id="taskInput" name="title" type="text" maxlength="120" placeholder="Что нужно сделать?" autocomplete="off" required />
+            <button class="add-button" type="submit" aria-label="Добавить задачу">
+              <span aria-hidden="true">+</span>
+              <span>Добавить</span>
+            </button>
+          </div>
+          <div class="form-options">
+            <label>
+              <span>Категория</span>
+              <select id="categorySelect" name="category">
+                <option value="finance">Финансы</option>
+                <option value="personal">Личное</option>
+                <option value="career">Карьера</option>
+                <option value="home">Дом</option>
+              </select>
+            </label>
+            <label>
+              <span>Срок</span>
+              <input id="dateInput" name="date" type="date" />
+            </label>
+          </div>
+        </form>
+      </section>
+
+      <section class="tasks-section" aria-labelledby="tasksTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Ваш список</p>
+            <h2 id="tasksTitle">Задачи</h2>
+          </div>
+          <span class="task-counter" id="taskCounter" aria-live="polite"></span>
+        </div>
+
+        <div class="filters" role="group" aria-label="Фильтры задач">
+          <button class="filter is-active" type="button" data-filter="all">Все</button>
+          <button class="filter" type="button" data-filter="active">Активные</button>
+          <button class="filter" type="button" data-filter="completed">Готово</button>
+        </div>
+
+        <ul class="task-list" id="taskList" aria-live="polite"></ul>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-state__icon" aria-hidden="true">✓</div>
+          <h3>Здесь пока пусто</h3>
+          <p>Добавьте первую задачу — и начните с малого.</p>
+        </div>
+      </section>
+    </main>
+
+    <template id="taskTemplate">
+      <li class="task-card">
+        <button class="task-toggle" type="button" aria-label="Отметить задачу выполненной"><span aria-hidden="true">✓</span></button>
+        <div class="task-content">
+          <p class="task-title"></p>
+          <div class="task-meta">
+            <span class="category-pill"></span>
+            <time class="task-date"></time>
+          </div>
+        </div>
+        <button class="delete-button" type="button" aria-label="Удалить задачу">
+          <span aria-hidden="true">×</span>
+        </button>
+      </li>
+    </template>
+
+    <script src="app.js"></script>
+  </body>
+</html>
